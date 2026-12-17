@@ -54,6 +54,8 @@ namespace ShoeStoreApp.Pages
             OrdersButton.Visibility = Visibility.Collapsed;
             AddProductButton.Visibility = Visibility.Collapsed;
             DeleteProductButton.Visibility = Visibility.Collapsed;
+            CalcPurchaseButton.Visibility = Visibility.Collapsed;
+
 
             if (Core.CurrentUser == null)
             {
@@ -66,6 +68,8 @@ namespace ShoeStoreApp.Pages
                 OrdersButton.Visibility = Visibility.Visible;
                 AddProductButton.Visibility = Visibility.Visible;
                 DeleteProductButton.Visibility = Visibility.Visible;
+                CalcPurchaseButton.Visibility = Visibility.Visible;
+                CalcPurchaseButton.Visibility = Visibility.Visible;
             }
             else if (Core.CurrentUser.RoleId == 2)
             {
@@ -187,6 +191,7 @@ namespace ShoeStoreApp.Pages
             textBlock.Text = $"Количество на складе: {GetTotalQuantity(product)}";
         }
 
+
         private void PricePanel_Loaded(object sender, RoutedEventArgs e)
         {
             StackPanel panel = sender as StackPanel;
@@ -241,12 +246,12 @@ namespace ShoeStoreApp.Pages
 
             if (string.IsNullOrEmpty(fileName))
             {
-                image.Source = new BitmapImage(new Uri("pack://application:,,,/Images/picture.png"));
+                image.Source = new BitmapImage(new Uri("pack://application:,,,/images/picture.png"));
                 return;
             }
 
             string cleanName = IO.Path.GetFileName(fileName);
-            string localFile = IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", cleanName);
+            string localFile = IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "images", cleanName);
 
             if (IO.File.Exists(localFile))
             {
@@ -261,11 +266,11 @@ namespace ShoeStoreApp.Pages
 
             try
             {
-                image.Source = new BitmapImage(new Uri($"pack://application:,,,/Images/{cleanName}"));
+                image.Source = new BitmapImage(new Uri($"pack://application:,,,/images/{cleanName}"));
             }
             catch
             {
-                image.Source = new BitmapImage(new Uri("pack://application:,,,/Images/picture.png"));
+                image.Source = new BitmapImage(new Uri("pack://application:,,,/images/picture.png"));
             }
         }
 
@@ -288,6 +293,13 @@ namespace ShoeStoreApp.Pages
         {
             NavigationService.Navigate(new OrdersPage());
         }
+
+        private void CalcPurchaseButton_Click(object sender, RoutedEventArgs e)
+        {
+            Windows.PurchaseCalculationWindow calcWindow = new Windows.PurchaseCalculationWindow();
+            calcWindow.ShowDialog();
+        }
+
 
         private void AddProductButton_Click(object sender, RoutedEventArgs e)
         {
@@ -388,7 +400,7 @@ namespace ShoeStoreApp.Pages
                     if (!string.IsNullOrEmpty(photoName))
                     {
                         string cleanName = IO.Path.GetFileName(photoName);
-                        string imagePath = IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", cleanName);
+                        string imagePath = IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "images", cleanName);
 
                         if (IO.File.Exists(imagePath) && !cleanName.Equals("picture.png", StringComparison.OrdinalIgnoreCase))
                         {

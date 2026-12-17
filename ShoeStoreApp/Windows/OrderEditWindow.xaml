@@ -64,17 +64,18 @@
             </StackPanel>
         </Grid>
 
-        <!-- Состав заказа (товары и количество) -->
+        <!-- Состав заказа (товары, размер и количество) -->
         <Grid Grid.Row="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" >
+            <Grid Grid.Row="0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="100" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="80" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -82,18 +83,25 @@
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="Товар:" />
                     <ComboBox x:Name="ProductComboBox" DisplayMemberPath="Article" SelectedValuePath="ID"
-                              Height="32" ToolTip="Выберите товар для добавления в заказ" />
+                              Height="32" ToolTip="Выберите товар для добавления в заказ"
+                              SelectionChanged="ProductComboBox_SelectionChanged" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1">
+                    <TextBlock Text="Размер:" />
+                    <ComboBox x:Name="SizeComboBox" DisplayMemberPath="SizeValue" SelectedValuePath="ID"
+                              Height="32" ToolTip="Выберите размер из доступных на складе" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
                     <TextBlock Text="Кол-во:" />
                     <TextBox x:Name="CountTextBox" Height="32" Text="1" ToolTip="Количество единиц товара" />
                 </StackPanel>
 
-                <Button Grid.Column="2" Content="Добавить" VerticalAlignment="Bottom" Height="32"
+                <Button Grid.Column="3" Content="Добавить" VerticalAlignment="Bottom" Height="32"
                         Padding="0,2" Click="AddProductItemButton_Click" />
 
-                <Button Grid.Column="3" Content="Убрать" VerticalAlignment="Bottom" Height="32"
+                <Button Grid.Column="4" Content="Убрать" VerticalAlignment="Bottom" Height="32"
                         Padding="0,2" Click="RemoveProductItemButton_Click" />
             </Grid>
 

@@ -1,0 +1,56 @@
+﻿<Window x:Class="ShoeStoreApp.Windows.PurchaseCalculationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Расчет закупочного объема товаров" Height="580" Width="520"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Loaded="Window_Loaded">
+
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Выберите товар:" />
+            <ComboBox x:Name="ProductComboBox" DisplayMemberPath="Article" SelectedValuePath="ID"
+                      Height="34" ToolTip="Выберите товар из базы данных"
+                      SelectionChanged="ProductComboBox_SelectionChanged" />
+
+            <!-- Характеристики выбранного товара -->
+            <Border BorderBrush="{StaticResource SecondBg}" BorderThickness="1.5" Padding="10" Margin="0,10,0,10">
+                <StackPanel>
+                    <TextBlock x:Name="DescriptionTextBlock" Text="Товар не выбран" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,5" />
+                    <TextBlock x:Name="CategoryTextBlock" Text="Категория: —" />
+                    <TextBlock x:Name="SupplierTextBlock" Text="Поставщик: —" />
+                    <TextBlock x:Name="PriceTextBlock" Text="Базовая цена: —" />
+                    <TextBlock x:Name="DiscountTextBlock" Text="Действующая скидка: —" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Количество товара для заказа (шт.):" />
+            <TextBox x:Name="CountTextBox" Height="34" Text="1"
+                     ToolTip="Введите целое положительное количество единиц товара" />
+
+            <!-- Блок вывода результата -->
+            <Border x:Name="ResultBorder" BorderBrush="Black" BorderThickness="1"
+                    Background="{StaticResource SecondBg}" Padding="10" Margin="0,15,0,0" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Итоговый объем закупки (с учетом страхового запаса):" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ResultTextBlock" FontSize="18" FontWeight="Bold" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Кнопки управления -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+            <Button x:Name="CalculateButton" Content="Рассчитать" Style="{StaticResource AccentButton}"
+                    Click="CalculateButton_Click" />
+            <Button x:Name="CloseButton" Content="Закрыть" Click="CloseButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

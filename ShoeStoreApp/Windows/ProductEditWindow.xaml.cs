@@ -50,6 +50,7 @@ namespace ShoeStoreApp.Windows
             CategoryComboBox.ItemsSource = Core.Context.Categories.ToList();
             ManufacturerComboBox.ItemsSource = Core.Context.Manufacturers.ToList();
             SupplierComboBox.ItemsSource = Core.Context.Suppliers.ToList();
+            SizeComboBox.ItemsSource = Core.Context.Sizes.OrderBy(s => s.SizeValue).ToList();
         }
 
         /// <summary>
@@ -68,6 +69,10 @@ namespace ShoeStoreApp.Windows
                 UnitTextBox.Text = "шт.";
                 DiscountTextBox.Text = "0";
                 QuantityTextBox.Text = "0";
+                if (SizeComboBox.Items.Count > 0)
+                {
+                    SizeComboBox.SelectedIndex = 0;
+                }
                 ProductPhotoImage.Source = new BitmapImage(new Uri("pack://application:,,,/images/picture.png"));
                 return;
             }
@@ -94,10 +99,22 @@ namespace ShoeStoreApp.Windows
             PriceTextBox.Text = _currentProduct.Price.ToString("0.##");
             UnitTextBox.Text = _currentProduct.Unit?.Trim();
 
-            int totalQuantity = Core.Context.ProductStocks
-                .Where(ps => ps.ProductId == _currentProduct.ID)
-                .Sum(ps => (int?)ps.QuantityInStock) ?? 0;
-            QuantityTextBox.Text = totalQuantity.ToString();
+            ProductStocks firstStock = Core.Context.ProductStocks
+                .FirstOrDefault(ps => ps.ProductId == _currentProduct.ID);
+
+            if (firstStock != null)
+            {
+                SizeComboBox.SelectedValue = firstStock.SizeId;
+                QuantityTextBox.Text = firstStock.QuantityInStock.ToString();
+            }
+            else
+            {
+                if (SizeComboBox.Items.Count > 0)
+                {
+                    SizeComboBox.SelectedIndex = 0;
+                }
+                QuantityTextBox.Text = "0";
+            }
 
             DiscountTextBox.Text = _currentProduct.Discount.ToString();
             DescriptionTextBox.Text = _currentProduct.Description?.Trim();
@@ -128,6 +145,19 @@ namespace ShoeStoreApp.Windows
                     ProductPhotoImage.Source = new BitmapImage(new Uri("pack://application:,,,/images/picture.png"));
                 }
             }
+        }
+
+        private void SizeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_currentProduct == null || !(SizeComboBox.SelectedValue is int selectedSizeId))
+            {
+                return;
+            }
+
+            ProductStocks stock = Core.Context.ProductStocks
+                .FirstOrDefault(ps => ps.ProductId == _currentProduct.ID && ps.SizeId == selectedSizeId);
+
+            QuantityTextBox.Text = stock != null ? stock.QuantityInStock.ToString() : "0";
         }
 
         /// <summary>
@@ -214,7 +244,8 @@ namespace ShoeStoreApp.Windows
                 ProductTypeComboBox.SelectedValue == null ||
                 CategoryComboBox.SelectedValue == null ||
                 ManufacturerComboBox.SelectedValue == null ||
-                SupplierComboBox.SelectedValue == null)
+                SupplierComboBox.SelectedValue == null ||
+                SizeComboBox.SelectedValue == null)
             {
                 MessageBox.Show("Заполните все поля.", "Ошибка валидации",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -284,8 +315,9 @@ namespace ShoeStoreApp.Windows
 
                 Core.Context.SaveChanges();
 
+                int selectedSizeId = (int)SizeComboBox.SelectedValue;
                 ProductStocks stock = Core.Context.ProductStocks
-                    .FirstOrDefault(ps => ps.ProductId == _currentProduct.ID);
+                    .FirstOrDefault(ps => ps.ProductId == _currentProduct.ID && ps.SizeId == selectedSizeId);
 
                 if (stock != null)
                 {
@@ -296,7 +328,7 @@ namespace ShoeStoreApp.Windows
                     Core.Context.ProductStocks.Add(new ProductStocks
                     {
                         ProductId = _currentProduct.ID,
-                        SizeId = 1,
+                        SizeId = selectedSizeId,
                         QuantityInStock = quantity
                     });
                 }

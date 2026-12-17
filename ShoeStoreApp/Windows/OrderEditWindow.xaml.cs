@@ -25,6 +25,7 @@ namespace ShoeStoreApp.Windows
         private readonly OrdersPage _parentPage;
         private Orders _currentOrder;
         private readonly List<OrderItems> _orderItems = new List<OrderItems>();
+        private readonly Dictionary<int, int?> _selectedSizes = new Dictionary<int, int?>();
 
         /// <summary>
         /// Инициализирует окно добавления или редактирования заказа и блокирует повторное открытие окна.
@@ -51,6 +52,27 @@ namespace ShoeStoreApp.Windows
             PickupPointComboBox.ItemsSource = Core.Context.PickupPoints.ToList();
             ProductComboBox.ItemsSource = Core.Context.Products.ToList();
             ClientComboBox.ItemsSource = Core.Context.Users.ToList();
+        }
+
+        private void ProductComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!(ProductComboBox.SelectedValue is int productId))
+            {
+                SizeComboBox.ItemsSource = null;
+                return;
+            }
+
+            var availableSizes = Core.Context.ProductStocks
+                .Where(ps => ps.ProductId == productId && ps.QuantityInStock > 0)
+                .Select(ps => ps.Sizes)
+                .OrderBy(s => s.SizeValue)
+                .ToList();
+
+            SizeComboBox.ItemsSource = availableSizes;
+            if (availableSizes.Count > 0)
+            {
+                SizeComboBox.SelectedIndex = 0;
+            }
         }
 
         /// <summary>
@@ -116,12 +138,23 @@ namespace ShoeStoreApp.Windows
             {
                 string article = item.Products?.Article?.Trim() ?? string.Empty;
                 string name = item.Products?.Description?.Trim() ?? "Товар";
-                OrderItemsListBox.Items.Add($"{article} | {name} — {item.Quantity} шт.");
+                string sizeText = string.Empty;
+
+                if (_selectedSizes.TryGetValue(item.ProductId, out int? sizeId) && sizeId.HasValue)
+                {
+                    var size = Core.Context.Sizes.FirstOrDefault(s => s.ID == sizeId.Value);
+                    if (size != null)
+                    {
+                        sizeText = $" (р. {size.SizeValue:0.#})";
+                    }
+                }
+
+                OrderItemsListBox.Items.Add($"{article}{sizeText} | {name} — {item.Quantity} шт.");
             }
         }
 
         /// <summary>
-        /// Проверяет выбранный товар и его количество, после чего добавляет позицию в состав заказа или увеличивает количество существующей позиции.
+        /// Проверяет выбранный товар, размер и количество, после чего добавляет позицию в состав заказа или увеличивает количество существующей позиции.
         /// </summary>
         /// <param name="sender">Кнопка добавления товара в заказ, инициировавшая событие.</param>
         /// <param name="e">Аргументы события нажатия кнопки.</param>
@@ -141,6 +174,11 @@ namespace ShoeStoreApp.Windows
                 MessageBox.Show("Укажите корректное количество товара (целое число больше 0).", "Ошибка валидации",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
+            }
+
+            if (SizeComboBox.SelectedValue is int selectedSizeId)
+            {
+                _selectedSizes[selectedProduct.ID] = selectedSizeId;
             }
 
             OrderItems existing = _orderItems.FirstOrDefault(i => i.ProductId == selectedProduct.ID);
@@ -178,7 +216,9 @@ namespace ShoeStoreApp.Windows
                 return;
             }
 
+            int productId = _orderItems[index].ProductId;
             _orderItems.RemoveAt(index);
+            _selectedSizes.Remove(productId);
             RefreshOrderItemsList();
         }
 
@@ -187,7 +227,7 @@ namespace ShoeStoreApp.Windows
         /// </summary>
         /// <remarks>
         /// <para>Метод проверяет заполнение всех обязательных полей, корректность числового кода получения, соответствие даты доставки и наличие хотя бы одной товарной позиции в заказе.</para>
-        /// <para>При переводе заказа в статус «Завершен» выполняется проверка достаточности остатков на складе и последующее списание количества товаров в таблице <c>ProductStocks</c>.</para>
+        /// <para>При переводе заказа в статус «Завершен» выполняется проверка достаточности остатков на складе и последующее списание количества товаров в таблице <c>ProductStocks</c> (с учетом выбранного размера, если он указан).</para>
         /// </remarks>
         /// <param name="sender">Кнопка «Сохранить», инициировавшая событие.</param>
         /// <param name="e">Аргументы события нажатия кнопки.</param>
@@ -239,9 +279,20 @@ namespace ShoeStoreApp.Windows
                 foreach (OrderItems item in _orderItems)
                 {
                     Products dbProduct = Core.Context.Products.FirstOrDefault(p => p.ID == item.ProductId);
-                    int stockQuantity = Core.Context.ProductStocks
-                        .Where(ps => ps.ProductId == item.ProductId)
-                        .Sum(ps => (int?)ps.QuantityInStock) ?? 0;
+                    int stockQuantity = 0;
+
+                    if (_selectedSizes.TryGetValue(item.ProductId, out int? sizeId) && sizeId.HasValue)
+                    {
+                        stockQuantity = Core.Context.ProductStocks
+                            .FirstOrDefault(ps => ps.ProductId == item.ProductId && ps.SizeId == sizeId.Value)
+                            ?.QuantityInStock ?? 0;
+                    }
+                    else
+                    {
+                        stockQuantity = Core.Context.ProductStocks
+                            .Where(ps => ps.ProductId == item.ProductId)
+                            .Sum(ps => (int?)ps.QuantityInStock) ?? 0;
+                    }
 
                     if (dbProduct == null || item.Quantity > stockQuantity)
                     {
@@ -290,21 +341,34 @@ namespace ShoeStoreApp.Windows
 
                     if (isCompletingOrder && !wasAlreadyCompleted)
                     {
-                        int remaining = item.Quantity;
-                        List<ProductStocks> stocks = Core.Context.ProductStocks
-                            .Where(ps => ps.ProductId == item.ProductId && ps.QuantityInStock > 0)
-                            .ToList();
-
-                        foreach (ProductStocks stock in stocks)
+                        if (_selectedSizes.TryGetValue(item.ProductId, out int? sizeId) && sizeId.HasValue)
                         {
-                            if (remaining <= 0)
-                            {
-                                break;
-                            }
+                            ProductStocks stock = Core.Context.ProductStocks
+                                .FirstOrDefault(ps => ps.ProductId == item.ProductId && ps.SizeId == sizeId.Value);
 
-                            int deduct = Math.Min(stock.QuantityInStock, remaining);
-                            stock.QuantityInStock -= deduct;
-                            remaining -= deduct;
+                            if (stock != null)
+                            {
+                                stock.QuantityInStock -= item.Quantity;
+                            }
+                        }
+                        else
+                        {
+                            int remaining = item.Quantity;
+                            List<ProductStocks> stocks = Core.Context.ProductStocks
+                                .Where(ps => ps.ProductId == item.ProductId && ps.QuantityInStock > 0)
+                                .ToList();
+
+                            foreach (ProductStocks stock in stocks)
+                            {
+                                if (remaining <= 0)
+                                {
+                                    break;
+                                }
+
+                                int deduct = Math.Min(stock.QuantityInStock, remaining);
+                                stock.QuantityInStock -= deduct;
+                                remaining -= deduct;
+                            }
                         }
                     }
                 }

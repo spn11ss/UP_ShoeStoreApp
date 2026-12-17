@@ -82,15 +82,23 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Количество на складе:"/>
-                            <TextBox x:Name="QuantityTextBox" Height="32"
-                                     ToolTip="Введите остаток на складе (целое число >= 0)" />
+                            <TextBlock Text="Размер:"/>
+                            <ComboBox x:Name="SizeComboBox" DisplayMemberPath="SizeValue" SelectedValuePath="ID"
+                                      Height="32" ToolTip="Выберите размер обуви"
+                                      SelectionChanged="SizeComboBox_SelectionChanged" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="1">
+                            <TextBlock Text="Количество на складе:"/>
+                            <TextBox x:Name="QuantityTextBox" Height="32"
+                                     ToolTip="Введите остаток по выбранному размеру (целое число >= 0)" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
                             <TextBlock Text="Действующая скидка (%):"/>
                             <TextBox x:Name="DiscountTextBox" Height="32"
                                      ToolTip="Введите скидку в процентах (от 0 до 100)" />
